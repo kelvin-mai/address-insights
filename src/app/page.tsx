@@ -3,6 +3,10 @@ import { Compass } from 'lucide-react';
 import Link from 'next/link';
 
 import { FeatureSection } from '@/app/_components/features';
+import { AddressSearch } from './_components/address-search';
+import { EXAMPLES } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 export default function Home() {
   return (
@@ -27,9 +31,24 @@ export default function Home() {
         </p>
 
         <div className='mt-8'>
-          <Link href='/insights' className={buttonVariants()}>
-            Temp
-          </Link>
+          <AddressSearch />
+        </div>
+
+        <div className='flex-warp mt-4 flex items-center gap-2'>
+          <span className='text-muted-foreground text-xs'>Try: </span>
+          {EXAMPLES.map((ex) => (
+            <Badge
+              key={ex.primary}
+              variant='secondary'
+              render={
+                <Link
+                  href={`/insights?lat=${ex.lat.toFixed(6)}&lon=${ex.lon.toFixed(6)}`}
+                >
+                  {ex.primary}, {ex.secondary}
+                </Link>
+              }
+            />
+          ))}
         </div>
       </section>
 
