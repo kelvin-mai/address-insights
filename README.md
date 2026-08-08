@@ -8,6 +8,39 @@ Built with Next.js 16 (App Router, RSC streaming), React 19, Tailwind CSS v4,
 and Base UI, using OpenStreetMap's Nominatim (geocoding) and Overpass
 (amenity data) APIs.
 
+**Live app:** https://address-insights-psi.vercel.app/
+
+### Assumptions & design decisions
+
+- **Radii are heuristic, not standard**: 0.5 miles for "comfortable walk,"
+  3 miles for "short drive." No external walkability dataset was used.
+- **9 amenity categories**, weighted by how much they matter to daily life
+  (groceries/dining weighted highest, entertainment lowest) — the weights
+  are a judgment call, not calibrated against survey data.
+- **Distance-decay + saturation, not raw counts**: a category's score comes
+  from a distance-decayed, saturating sum (closer counts more; a category
+  maxes out after a couple of "close enough" hits), so one category can't
+  be gamed by having a dozen of the same kind of place nearby.
+- **Drive Score excludes transit** — the assumption being that if you're
+  driving, nearby transit doesn't affect how "covered" the area feels.
+- **Urban Index** is a log-scaled amenity density within the walk radius,
+  anchored to a rough real-world benchmark (~200 amenities/km² ≈ "very
+  urban") rather than an authoritative dataset.
+- **Overpass is queried with a curated set of tag/value filters**, not
+  blanket key existence — a direct result of profiling: broad filters
+  return tens of MB of data in dense cities, which is both slow and past
+  Vercel's per-item cache size limit.
+- **24h server-side cache**, keyed by rounded coordinates, since OSM data
+  doesn't change fast enough to justify refetching on every page view — this
+  also means the same address looked up by anyone else is instant after the
+  first lookup.
+- **No backend or database**: search history is `localStorage`-only
+  (per-browser, not synced across devices), and shareable pages work by
+  encoding all needed state into the URL itself.
+- **No API keys or auth**: Nominatim and Overpass are used at their
+  free/public tiers, which is why the app leans on caching and multi-mirror
+  fallback for resilience rather than a paid provider with better SLAs.
+
 ## Features
 
 ### Address search with live suggestions

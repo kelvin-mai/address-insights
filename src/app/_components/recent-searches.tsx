@@ -15,7 +15,7 @@ export const RecentSearches: React.FC = () => {
 
   if (entries.length === 0) {
     return (
-      <div className='border-border bg-card/50 mt-8 rounded-xl border border-dashed px-5 py-8 text-center'>
+      <div className='border-border bg-card/50 mt-6 rounded-xl border border-dashed px-5 py-6 text-center'>
         <Clock
           className='text-muted-foreground mx-auto mb-2 size-5'
           aria-hidden='true'
@@ -28,7 +28,7 @@ export const RecentSearches: React.FC = () => {
   }
 
   return (
-    <section className='border-border bg-card mt-8 rounded-xl border'>
+    <section className='border-border bg-card mt-6 rounded-xl border'>
       <div className='border-border flex items-center justify-between border-b px-4 py-3'>
         <h2 className='text-foreground flex items-center gap-2 text-sm font-medium'>
           <Clock className='text-muted-foreground size-4' aria-hidden='true' />

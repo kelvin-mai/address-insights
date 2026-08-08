@@ -11,7 +11,7 @@ export const INFO = [
   {
     Icon: Car,
     title: 'Drive Score',
-    body: `What's reachable with a short DrawerViewport.`,
+    body: `What's reachable with a short drive.`,
   },
   {
     Icon: Compass,
@@ -34,10 +34,10 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   body,
 }) => {
   return (
-    <div className='border-border bg-card rounded-xl border p-5'>
+    <div className='border-border bg-card rounded-xl border p-4'>
       <Icon className='size-5' aria-hidden='true' />
-      <h3 className='text-foreground mt-3 text-sm font-semibold'>{title}</h3>
-      <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+      <h3 className='text-foreground mt-2 text-sm font-semibold'>{title}</h3>
+      <p className='text-muted-foreground mt-1.5 text-sm leading-relaxed'>
         {body}
       </p>
     </div>
@@ -46,7 +46,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
 
 export const FeatureSection: React.FC = () => {
   return (
-    <section className='mt-12 grid gap-4 sm:grid-cols-3'>
+    <section className='mt-6 grid gap-4 sm:grid-cols-3'>
       {INFO.map(({ Icon, title, body }) => (
         <FeatureCard key={title} Icon={Icon} title={title} body={body} />
       ))}

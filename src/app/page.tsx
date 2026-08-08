@@ -11,7 +11,7 @@ import { RecentSearches } from './_components/recent-searches';
 
 export default function Home() {
   return (
-    <main className='mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 sm:py-20'>
+    <main className='mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-8 sm:py-12'>
       <header className='mb-2 flex items-center gap-2'>
         <span className='bg-primary text-primary-foreground inline-flex size-8 items-center justify-center rounded-lg'>
           <Compass className='size-5' aria-hidden='true' />
@@ -21,21 +21,21 @@ export default function Home() {
         </span>
       </header>
 
-      <section className='mt-8'>
+      <section className='mt-5'>
         <h1 className='text-foreground text-4xl font-semibold tracking-tight text-balance sm:text-5xl'>
           What&apos;s it like to live here?
         </h1>
-        <p className='text-muted-foreground mt-4 max-w-xl text-base leading-relaxed text-pretty'>
+        <p className='text-muted-foreground mt-3 max-w-xl text-base leading-relaxed text-pretty'>
           Type any street address to see its walkability, drivability, and how
           urban it feels - with a live map of the amenities that shape everyday
           life nearby.
         </p>
 
-        <div className='mt-8'>
+        <div className='mt-6'>
           <AddressSearch />
         </div>
 
-        <div className='flex-warp mt-4 flex items-center gap-2'>
+        <div className='flex-warp mt-3 flex items-center gap-2'>
           <span className='text-muted-foreground text-xs'>Try: </span>
           {EXAMPLES.map((ex) => (
             <Badge
