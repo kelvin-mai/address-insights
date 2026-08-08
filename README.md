@@ -21,10 +21,10 @@ stray comma between house number and street that a naive split would produce.
 
 ### Walk Score & Drive Score
 
-Two 0–100 scores (`src/lib/scoring.ts`) computed from nearby amenities
-returned by Overpass, weighted across 9 categories (groceries, dining,
-shopping, transit, parks, health, education, services, entertainment). Each
-category's contribution:
+Two 0–100 scores (`src/lib/amenity/scoring.ts`) computed from nearby
+amenities returned by Overpass, weighted across 9 categories (groceries,
+dining, shopping, transit, parks, health, education, services,
+entertainment). Each category's contribution:
 
 - decays smoothly with distance from the address (closer counts more),
 - saturates after a couple of "close enough" hits, so one category can't be
@@ -32,15 +32,16 @@ category's contribution:
 - is weighted by how much it matters to daily life (groceries and dining
   count more than entertainment).
 
-Walk Score uses a 1-mile radius; Drive Score uses a 5-mile radius with a
+Walk Score uses a 0.5-mile radius; Drive Score uses a 3-mile radius with a
 higher saturation threshold, since a car can reach more before an area feels
-"covered." Each score maps to a human-readable band (e.g. "Walker's
+"covered." Transit doesn't factor into Drive Score — someone driving already
+has a car. Each score maps to a human-readable band (e.g. "Walker's
 Paradise", "Car-Dependent") with a short description.
 
 ### Urban / Suburban Index
 
 A single 0–100 index plus a label (`Rural` → `Light Suburban` → `Suburban` →
-`Urban` → `Urban Core`) derived from amenity density (amenities per km²)
+`Urban` → `Urban Core`) derived from amenity density (amenities per mi²)
 within the walk radius, log-scaled so the difference between sparse areas is
 still visible.
 
@@ -81,12 +82,24 @@ where available and falls back to copying the link to the clipboard.
 The insights page splits into two independent `Suspense` boundaries
 (`src/app/insights/page.tsx`): the header (address title/coordinates) streams
 in immediately, while the slower amenity fetch/scoring streams in separately
-behind a skeleton that mirrors the real layout. Overpass is queried per
-category (not one bundled request) with retry-on-failure and bounded
-concurrency, so one flaky category can't drag down or corrupt the rest of
-the page — and if every category fails, a friendly, retryable error card is
-shown instead of a blank page. An invalid or missing coordinate in the URL
-renders a dedicated error boundary rather than crashing.
+behind a skeleton that mirrors the real layout. Amenities are fetched in a
+single bundled Overpass query (`src/services/overpass.ts`) tried across
+several public Overpass mirrors in turn, with one same-mirror retry on
+transient failures (rate limits, gateway timeouts, or a server-side partial
+timeout) before falling through to the next mirror — so one flaky mirror
+can't take down the page. If every mirror fails, a friendly, retryable error
+card is shown instead of a blank page. An invalid or missing coordinate in
+the URL renders a dedicated error boundary rather than crashing.
+
+### Cached amenity lookups
+
+The classified, trimmed amenity list for a given address is cached for 24
+hours (`unstable_cache`, keyed by rounded coordinates), so revisiting an
+address already in your search history — or anyone else looking up the same
+address — skips the Overpass round trip entirely instead of re-fetching and
+re-classifying from scratch. On Vercel this is backed by their managed Data
+Cache and persists across deploys and cold starts with no extra
+configuration.
 
 ## Tech stack
 
@@ -96,7 +109,7 @@ renders a dedicated error boundary rather than crashing.
 - **Map**: Leaflet / `react-leaflet`
 - **Data sources**: [Nominatim](https://nominatim.org/) (geocoding),
   [Overpass API](https://overpass-api.de/) (OpenStreetMap amenity data)
-- **Tooling**: TypeScript, ESLint, Prettier
+- **Tooling**: TypeScript, ESLint, Prettier, Vitest, Playwright
 
 ## Getting started
 
@@ -109,13 +122,16 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Command         | Description                       |
-| --------------- | ---------------------------------- |
-| `npm run dev`   | Start the dev server (Turbopack)   |
-| `npm run build` | Production build                   |
-| `npm run start` | Serve the production build         |
-| `npm run lint`  | Run ESLint                         |
-| `npm run format`| Format the codebase with Prettier  |
+| Command              | Description                       |
+| -------------------- | --------------------------------- |
+| `npm run dev`        | Start the dev server (Turbopack)  |
+| `npm run build`      | Production build                  |
+| `npm run start`      | Serve the production build        |
+| `npm run lint`       | Run ESLint                        |
+| `npm run format`     | Format the codebase with Prettier |
+| `npm test`           | Run unit tests (Vitest)           |
+| `npm run test:watch` | Run unit tests in watch mode      |
+| `npm run test:e2e`   | Run end-to-end tests (Playwright) |
 
 ## Project structure
 
@@ -126,7 +142,14 @@ src/
     ui/                   Base UI-backed primitives (button, popover, map, ...)
     common/                Shared presentational components (error card, share button)
   hooks/                  Client hooks (debounce, local storage, recent searches, ...)
-  lib/                    Scoring model, amenity taxonomy, constants, utils barrel
+  lib/
+    amenity/              Amenity taxonomy + scoring model (barrel: index.ts)
+    utils/                Small utility barrel (geo, address, arrays, time, ...)
+    constants.ts
   services/               Nominatim + Overpass API clients
-  types/                  Shared TypeScript types
+  types/                  Shared TypeScript types (Address, Amenity, ...)
+
+tests/
+  unit/                   Vitest unit tests (mirrors the src/ layout)
+  e2e/                    Playwright end-to-end tests
 ```
