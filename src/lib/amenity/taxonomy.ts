@@ -51,13 +51,6 @@ export const OSM_TAG_KEYS = [
   'railway',
 ] as const;
 
-/**
- * Specific `amenity` values fetched by services/overpass.ts as equality
- * clauses, not a bare `[amenity]` existence filter — `amenity` also covers
- * street furniture (benches, waste baskets, vending machines, ...) that
- * would otherwise bloat the response for no classification benefit. Keep in
- * sync with the `amenity` checks in classifyTags below.
- */
 export const AMENITY_TAG_VALUES = [
   // dining
   'restaurant',

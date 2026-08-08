@@ -1,7 +1,12 @@
+import { unstable_cache } from 'next/cache';
+
 import { AMENITY_TAG_VALUES, classifyTags, OSM_TAG_KEYS } from '@/lib/amenity';
 import {
+  CACHE_REVALIDATE_SECONDS,
+  COORD_PRECISION,
   DRIVE_RADIUS_METERS,
   DRIVE_RESULT_CAP,
+  RETRYABLE_STATUSES,
   USER_AGENT,
   WALK_RADIUS_METERS,
   WALK_RESULT_CAP,
@@ -17,7 +22,8 @@ const OVERPASS_MIRRORS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-const RETRYABLE_STATUSES = new Set([429, 504]);
+const roundCoord = (value: number) =>
+  Math.round(value * COORD_PRECISION) / COORD_PRECISION;
 
 const buildQuery = (radius: number, lat: number, lon: number): string => {
   const around = `(around:${radius},${lat},${lon})`;
@@ -52,7 +58,7 @@ const fetchAmenityElements = async (
             'User-Agent': USER_AGENT,
           },
           body,
-          next: { revalidate: 86_400 },
+          cache: 'no-store',
         });
 
         if (res.ok) {
@@ -105,14 +111,12 @@ const toAmenity = (
   };
 };
 
-export const searchAmenities = async (
+const fetchAndClassifyAmenities = async (
   lat: number,
   lon: number,
-  radius = DRIVE_RADIUS_METERS,
+  radius: number,
 ): Promise<Amenity[]> => {
-  const clampedRadius = Math.min(Math.max(radius, 100), DRIVE_RADIUS_METERS);
-
-  const elements = await fetchAmenityElements(clampedRadius, lat, lon);
+  const elements = await fetchAmenityElements(radius, lat, lon);
 
   const byOsmId = new Map<string, OverpassElement>();
   for (const el of elements) {
@@ -132,4 +136,19 @@ export const searchAmenities = async (
     .slice(0, DRIVE_RESULT_CAP);
 
   return [...withinWalk, ...beyondWalk];
+};
+
+const cachedSearchAmenities = unstable_cache(
+  fetchAndClassifyAmenities,
+  ['search-amenities'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: ['amenities'] },
+);
+
+export const searchAmenities = (
+  lat: number,
+  lon: number,
+  radius = DRIVE_RADIUS_METERS,
+): Promise<Amenity[]> => {
+  const clampedRadius = Math.min(Math.max(radius, 100), DRIVE_RADIUS_METERS);
+  return cachedSearchAmenities(roundCoord(lat), roundCoord(lon), clampedRadius);
 };
