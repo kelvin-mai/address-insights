@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { Toaster } from '@/components/ui/toast';
 import { fontVariables } from '@/lib/fonts';
 import { cn } from '@/lib/utils';
 
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang='en' className={cn(fontVariables, 'h-full antialiased')}>
-      <body className='flex min-h-full flex-col'>{children}</body>
+      <body className='flex min-h-full flex-col'>
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

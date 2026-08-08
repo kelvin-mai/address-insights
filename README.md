@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Address Insights
 
-## Getting Started
+Type a street address and get a livability snapshot: how walkable and
+drivable the area is, how urban it feels, and an interactive map of the
+amenities that shape everyday life nearby — all shareable via a plain URL.
 
-First, run the development server:
+Built with Next.js 16 (App Router, RSC streaming), React 19, Tailwind CSS v4,
+and Base UI, using OpenStreetMap's Nominatim (geocoding) and Overpass
+(amenity data) APIs.
+
+## Features
+
+### Address search with live suggestions
+
+Typing into the homepage search box (`src/app/_components/address-search.tsx`)
+debounces (350ms) and geocodes the query against Nominatim, showing up to 5
+matching addresses in a popover. Each result is split into a `primary` /
+`secondary` label (street vs. city/state/country) derived from Nominatim's
+structured address fields, not its raw `display_name` — which avoids the
+stray comma between house number and street that a naive split would produce.
+
+### Walk Score & Drive Score
+
+Two 0–100 scores (`src/lib/scoring.ts`) computed from nearby amenities
+returned by Overpass, weighted across 9 categories (groceries, dining,
+shopping, transit, parks, health, education, services, entertainment). Each
+category's contribution:
+
+- decays smoothly with distance from the address (closer counts more),
+- saturates after a couple of "close enough" hits, so one category can't be
+  maxed out by stacking dozens of the same amenity type,
+- is weighted by how much it matters to daily life (groceries and dining
+  count more than entertainment).
+
+Walk Score uses a 1-mile radius; Drive Score uses a 5-mile radius with a
+higher saturation threshold, since a car can reach more before an area feels
+"covered." Each score maps to a human-readable band (e.g. "Walker's
+Paradise", "Car-Dependent") with a short description.
+
+### Urban / Suburban Index
+
+A single 0–100 index plus a label (`Rural` → `Light Suburban` → `Suburban` →
+`Urban` → `Urban Core`) derived from amenity density (amenities per km²)
+within the walk radius, log-scaled so the difference between sparse areas is
+still visible.
+
+### Interactive map
+
+The insights page renders the address and every nearby amenity on a Leaflet
+map (`src/app/insights/_components/map-view.tsx`, `src/components/ui/map.tsx`),
+with a radius circle showing the currently-selected reach, color-coded
+category markers, and popups with the amenity's name and type. A tab switch
+toggles between the walk and drive radius, and category badges act as
+filters for both the map and the adjacent amenities list.
+
+### Category breakdown
+
+A per-category summary (`src/app/insights/_components/category-breakdown.tsx`)
+showing how many amenities of each type were found and the distance to the
+nearest one, so the score isn't a black box.
+
+### Search history
+
+Every address viewed on the insights page (not just clicked links — typing
+a URL directly also counts) is recorded to `localStorage`
+(`src/hooks/use-recent-searches.ts`, `use-record-recent-search.ts`), deduped
+by rounded coordinates, capped at 12 entries, and shown on the homepage with
+relative timestamps ("3m ago"). Entries can be individually removed or
+cleared entirely — nothing leaves the browser.
+
+### Shareable pages
+
+An insights URL is fully self-describing (`/insights?lat=..&lon=..&q=..`), so
+sending it to someone shows them the exact same address and page metadata —
+no server-side session or database involved. A share button
+(`src/components/common/share-button.tsx`) uses the native Web Share API
+where available and falls back to copying the link to the clipboard.
+
+### Streaming, resilient page loads
+
+The insights page splits into two independent `Suspense` boundaries
+(`src/app/insights/page.tsx`): the header (address title/coordinates) streams
+in immediately, while the slower amenity fetch/scoring streams in separately
+behind a skeleton that mirrors the real layout. Overpass is queried per
+category (not one bundled request) with retry-on-failure and bounded
+concurrency, so one flaky category can't drag down or corrupt the rest of
+the page — and if every category fails, a friendly, retryable error card is
+shown instead of a blank page. An invalid or missing coordinate in the URL
+renders a dedicated error boundary rather than crashing.
+
+## Tech stack
+
+- **Framework**: Next.js 16 (App Router, Turbopack, Server Components)
+- **UI**: React 19, Tailwind CSS v4, Base UI (`@base-ui/react`), shadcn-style
+  components, `lucide-react` icons
+- **Map**: Leaflet / `react-leaflet`
+- **Data sources**: [Nominatim](https://nominatim.org/) (geocoding),
+  [Overpass API](https://overpass-api.de/) (OpenStreetMap amenity data)
+- **Tooling**: TypeScript, ESLint, Prettier
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command         | Description                       |
+| --------------- | ---------------------------------- |
+| `npm run dev`   | Start the dev server (Turbopack)   |
+| `npm run build` | Production build                   |
+| `npm run start` | Serve the production build         |
+| `npm run lint`  | Run ESLint                         |
+| `npm run format`| Format the codebase with Prettier  |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/                    Routes (homepage, /insights), layouts, error boundaries
+  components/
+    ui/                   Base UI-backed primitives (button, popover, map, ...)
+    common/                Shared presentational components (error card, share button)
+  hooks/                  Client hooks (debounce, local storage, recent searches, ...)
+  lib/                    Scoring model, amenity taxonomy, constants, utils barrel
+  services/               Nominatim + Overpass API clients
+  types/                  Shared TypeScript types
+```

@@ -1,12 +1,13 @@
-import { buttonVariants } from '@/components/ui/button';
 import { Compass } from 'lucide-react';
 import Link from 'next/link';
 
 import { FeatureSection } from '@/app/_components/features';
-import { AddressSearch } from './_components/address-search';
+import { joinLabel } from '@/lib/utils';
 import { EXAMPLES } from '@/lib/constants';
-import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+
+import { AddressSearch } from './_components/address-search';
+import { RecentSearches } from './_components/recent-searches';
 
 export default function Home() {
   return (
@@ -42,9 +43,9 @@ export default function Home() {
               variant='secondary'
               render={
                 <Link
-                  href={`/insights?lat=${ex.lat.toFixed(6)}&lon=${ex.lon.toFixed(6)}`}
+                  href={`/insights?lat=${ex.lat.toFixed(6)}&lon=${ex.lon.toFixed(6)}&q=${encodeURIComponent(joinLabel(ex))}`}
                 >
-                  {ex.primary}, {ex.secondary}
+                  {joinLabel(ex)}
                 </Link>
               }
             />
@@ -53,6 +54,7 @@ export default function Home() {
       </section>
 
       <FeatureSection />
+      <RecentSearches />
     </main>
   );
 }
